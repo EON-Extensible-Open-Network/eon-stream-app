@@ -15,6 +15,14 @@ and the headless build still ships beside it.
 
 ## [Unreleased]
 
+### Changed
+
+- **`eon-stream-cli.exe` carries version information and a manifest**, as the window build
+  always did. An unsigned Windows program without them is judged far more harshly by
+  SmartScreen and Defender's machine learning ("Windows protected your PC",
+  `Wacatac.B!ml`). Defender's own scan finds nothing in either file; the rest needs a
+  code-signing certificate (`eon-docs/docs/windows-warnings.md`).
+
 ## [v0.33] — 2026-11-21 — every desktop platform
 
 ### Added

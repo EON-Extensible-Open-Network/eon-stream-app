@@ -1432,6 +1432,7 @@ dependencies = [
 name = "eon-stream-cli"
 version = "0.33.0-alpha"
 dependencies = [
+ "embed-resource",
  "eon-stream-core",
  "eon-stream-engine",
  "serde_json",

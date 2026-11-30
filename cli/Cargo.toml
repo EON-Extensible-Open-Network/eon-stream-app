@@ -12,6 +12,12 @@ publish = false
 name = "eon-stream-cli"
 path = "src/main.rs"
 
+# Version information and a manifest in the Windows executable (build.rs): an unsigned
+# program without them is flagged by SmartScreen and Defender's machine learning far more
+# often. MIT/Apache-2.0; already in EON Stream's tree through Tauri.
+[build-dependencies]
+embed-resource = "3.0.12"
+
 [dependencies]
 # Pinned to an exact commit, not a branch: an alpha binary someone downloads
 # should be buildable from the same inputs tomorrow. Pin the commit whose CI
