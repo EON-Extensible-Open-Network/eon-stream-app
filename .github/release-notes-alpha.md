@@ -81,6 +81,22 @@ Fedora 36+.
 
 Keep the files in a folder you own: EON Stream writes everything beside itself.
 
+### A weak machine, or a Raspberry Pi: EON Stream Light
+
+`eon-stream-light-…` is EON Stream with a terminal interface and no web view, for weak
+machines down to a Raspberry Pi Zero. Menus in the terminal (on a console with no
+desktop, over SSH, or in a window), mpv with hardware decoding, and sources the machine
+cannot decode marked and moved down.
+
+| Your Raspberry Pi | Download |
+|---|---|
+| Any model, 32-bit Raspberry Pi OS (Pi 1, Zero, 2, 3, 4, 5) | `eon-stream-light-…-linux-armv6` |
+| Pi 2 and later, 32-bit, a little faster | `eon-stream-light-…-linux-armv7` |
+| 64-bit Raspberry Pi OS (Pi 3, 4, 5, Zero 2) | `eon-stream-light-…-linux-aarch64-static` |
+
+They are static: `sudo apt install mpv`, `chmod +x` the file, run it. Checked under
+emulation on each processor, the Pi Zero's included; not yet measured on real boards.
+
 ### You need mpv
 
 Playback is mpv, running as its own process and driven over JSON IPC. On Windows it

@@ -15,6 +15,25 @@ and the headless build still ships beside it.
 
 ## [Unreleased]
 
+### Added
+
+- **EON Stream Light** (`eon-stream-light`), a third program for weak machines down to a
+  Raspberry Pi Zero (plan madde 2, v0.18). The window and the command line are unchanged.
+  - A terminal interface (`ratatui`): home with search, continue watching, library and
+    every addon catalogue; titles, episodes, sources; addons added and removed in place.
+  - mpv with hardware decoding; on a Linux console with no desktop it draws through DRM,
+    and keys reach it over IPC (pause, seek, volume, stop).
+  - Sources the device cannot decode in hardware (HEVC, AV1, VP9, above its resolution)
+    are marked and sink, never hidden. A Pi up to the 3 plays H.264 up to 1080p.
+  - A light torrent profile: two worker threads (`eon-stream-engine`'s new
+    `start_with_limits`), 30 peers, 4 MiB pre-buffer; played parts given back to the disk.
+  - `--selftest`: screens at 80×24 and 40×12, no addon address on any screen, the device
+    rules, the source order, mpv's arguments, and its own memory against the budget.
+  - Static ARMv6, ARMv7 and ARM64 Linux builds, self-tested under QEMU on the Pi Zero's
+    processor (arm1176), beside the six desktop builds.
+- The engine is pinned at `4c10999` in all three programs: it only adds
+  `start_with_limits`; `start` is unchanged.
+
 ## [v0.34] — 2026-12-01 — named on Windows
 
 ### Changed

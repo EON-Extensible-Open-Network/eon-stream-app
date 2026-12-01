@@ -1,0 +1,5 @@
+# cross (EON Stream Light's ARM builds, .github/workflows): which variables
+# reach the emulated program. QEMU_CPU picks the processor QEMU emulates;
+# EON_LIGHT_EMULATED tells the self-test its memory includes QEMU's.
+[build.env]
+passthrough = ["QEMU_CPU", "EON_LIGHT_EMULATED"]

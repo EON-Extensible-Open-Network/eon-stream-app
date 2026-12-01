@@ -82,6 +82,13 @@ jobs:
           cat /tmp/selftest.txt
           grep -q '^ok$' /tmp/selftest.txt
 
+      - name: EON Stream Light must answer for itself (plan madde 2, v0.18)
+        shell: bash
+        run: |
+          target/release/eon-stream-light.exe --selftest /tmp/light.txt
+          cat /tmp/light.txt
+          grep -q '^ok$' /tmp/light.txt
+
   unix:
     name: clippy · test · selftest (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -109,6 +116,32 @@ jobs:
           target/release/eon-stream --selftest /tmp/selftest.txt
           cat /tmp/selftest.txt
           grep -q '^ok$' /tmp/selftest.txt
+      - name: EON Stream Light must answer for itself, within its memory on Linux
+        run: |
+          target/release/eon-stream-light --selftest /tmp/light.txt
+          cat /tmp/light.txt
+          grep -q '^ok$' /tmp/light.txt
+
+  light-armv6:
+    name: light · ARMv6 under QEMU (the Pi Zero's arm1176)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show && rustup target add arm-unknown-linux-musleabihf
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: light-armv6
+      - run: cargo install cross --git https://github.com/cross-rs/cross --rev a9301e91f72bba3850460512685f6b16062015ff --locked
+      - run: cross build --release --locked --target arm-unknown-linux-musleabihf -p eon-stream-light
+      - name: Self-test on a Pi Zero's processor
+        env:
+          QEMU_CPU: arm1176
+          EON_LIGHT_EMULATED: "1"
+        run: |
+          cross run --release --locked --target arm-unknown-linux-musleabihf -p eon-stream-light -- --selftest light-selftest.txt
+          cat light-selftest.txt
+          grep -q '^ok$' light-selftest.txt
+          file target/arm-unknown-linux-musleabihf/release/eon-stream-light | tee /dev/stderr | grep -q 'statically linked'
 
   meta:
     name: docs · licences
@@ -128,7 +161,7 @@ jobs:
           # lines are excluded, because writing down *why* there is no telemetry
           # must not trip the check that there is none: an earlier version of
           # this step caught its own documentation.
-          if grep -rIn -iE 'telemetry|analytics|sentry\.io|mixpanel|posthog|amplitude\.com' cli/src src-tauri/src src 2>/dev/null | grep -vE ':[[:space:]]*(//|/\*|\*|#)'; then
+          if grep -rIn -iE 'telemetry|analytics|sentry\.io|mixpanel|posthog|amplitude\.com' cli/src light/src src-tauri/src src 2>/dev/null | grep -vE ':[[:space:]]*(//|/\*|\*|#)'; then
             echo "::error::telemetry-shaped code found (madde 36)"
             exit 1
           fi

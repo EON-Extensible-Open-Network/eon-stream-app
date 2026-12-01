@@ -24,8 +24,8 @@ embed-resource = "3.0.12"
 # went green, not merely the newest one -- v0.12 shipped against a core commit
 # whose own workflow had failed to parse, which nobody would have noticed from
 # here.
-eon-stream-core = { git = "https://github.com/EON-Extensible-Open-Network/eon-stream-core", rev = "b78cb206230c00f8b9c519b8b65aad9f2671bdc0" }
-eon-stream-engine = { git = "https://github.com/EON-Extensible-Open-Network/eon-stream-engine", rev = "e407fb35365fd8a3469046de4ac282e00d44f835" }
+eon-stream-core = { git = "https://github.com/EON-Extensible-Open-Network/eon-stream-core", rev = "ebe17824a0c5f021fbca2f27dc9594125943b05f" }
+eon-stream-engine = { git = "https://github.com/EON-Extensible-Open-Network/eon-stream-engine", rev = "4c1099948a2be390478d9a43dbc835b69f0bd194" }
 ureq = "2"
 
 [dev-dependencies]

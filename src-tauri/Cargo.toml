@@ -28,9 +28,9 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = ["unstable"] }
 # Decisions, protocol, signatures, settings, i18n. No GUI dependency reaches
 # the other side of this line (madde 32c).
-eon-stream-core = { git = "https://github.com/EON-Extensible-Open-Network/eon-stream-core", rev = "b78cb206230c00f8b9c519b8b65aad9f2671bdc0" }
+eon-stream-core = { git = "https://github.com/EON-Extensible-Open-Network/eon-stream-core", rev = "ebe17824a0c5f021fbca2f27dc9594125943b05f" }
 # Torrents, the loopback server, and mpv over JSON IPC.
-eon-stream-engine = { git = "https://github.com/EON-Extensible-Open-Network/eon-stream-engine", rev = "e407fb35365fd8a3469046de4ac282e00d44f835" }
+eon-stream-engine = { git = "https://github.com/EON-Extensible-Open-Network/eon-stream-engine", rev = "4c1099948a2be390478d9a43dbc835b69f0bd194" }
 # The IPC surface is typed on both sides; these serialise it. Already in the
 # tree through tauri.
 serde = { version = "1", features = ["derive"] }
