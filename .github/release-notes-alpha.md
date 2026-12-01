@@ -167,7 +167,8 @@ safe.
 
 ### Honest warnings
 
-**Unsigned.** No code signing certificate yet, so SmartScreen will warn and
+**Unsigned.** No code signing certificate yet (signing through SignPath Foundation is being
+arranged), so SmartScreen will warn and
 **Smart App Control will block it outright if you have that turned on**. We are
 not asking anyone to disable a security feature to run an alpha.
 

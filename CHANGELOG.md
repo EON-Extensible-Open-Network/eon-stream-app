@@ -15,8 +15,15 @@ and the headless build still ships beside it.
 
 ## [Unreleased]
 
+## [v0.34] — 2026-12-01 — named on Windows
+
 ### Changed
 
+- **`eon-stream.exe` names its publisher** `EON contributors` in its version information
+  (it said `eonstream`, taken from the identifier), with the licence as its copyright.
+- **The release workflow can sign the Windows files** through SignPath Foundation; it
+  stays off, and the files unsigned, until the application is accepted (eon-docs
+  `docs/signpath.md`).
 - **`eon-stream-cli.exe` carries version information and a manifest**, as the window build
   always did. An unsigned Windows program without them is judged far more harshly by
   SmartScreen and Defender's machine learning ("Windows protected your PC",
