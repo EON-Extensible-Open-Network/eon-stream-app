@@ -23,6 +23,7 @@ use eon_stream_engine::{
 };
 
 use crate::device::Device;
+use crate::text::Text;
 
 const MIB: u64 = 1 << 20;
 
@@ -153,6 +154,7 @@ pub fn play(
     dir: &Path,
     controls: &Receiver<Control>,
     report: &dyn Fn(Status),
+    text: &Text,
 ) -> Result<Ended, String> {
     report(Status::Finding);
     match pick.stream.source() {
@@ -195,7 +197,7 @@ pub fn play(
             )
         }
         Some(StreamSource::External(_) | StreamSource::YouTube(_)) | None => {
-            Err("This source opens in a web browser, not in a player.".to_owned())
+            Err(text.get("light.error.browser"))
         }
     }
 }

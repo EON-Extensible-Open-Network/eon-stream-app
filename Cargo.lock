@@ -1526,7 +1526,7 @@ dependencies = [
 [[package]]
 name = "eon-stream-core"
 version = "0.0.0"
-source = "git+https://github.com/EON-Extensible-Open-Network/eon-stream-core?rev=b78cb206230c00f8b9c519b8b65aad9f2671bdc0#b78cb206230c00f8b9c519b8b65aad9f2671bdc0"
+source = "git+https://github.com/EON-Extensible-Open-Network/eon-stream-core?rev=ebe17824a0c5f021fbca2f27dc9594125943b05f#ebe17824a0c5f021fbca2f27dc9594125943b05f"
 dependencies = [
  "base64 0.23.1",
  "ed25519-dalek 3.0.0",

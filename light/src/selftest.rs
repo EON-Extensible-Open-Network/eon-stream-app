@@ -22,6 +22,7 @@ use crate::app::{order, App, Key, View};
 use crate::device::{Device, Fit};
 use crate::play::{self, Status, Watching};
 use crate::store::Store;
+use crate::text::Text;
 use crate::ui;
 
 /// Light's own memory with the menus up, and while the torrent engine runs.
@@ -73,6 +74,7 @@ pub fn run(report_path: &Path) -> bool {
     report.check("screens draw at 80x24 and 40x12", screens());
     report.check("no addon address on any screen", no_address());
     report.check("keys while playing reach mpv", playing_keys());
+    report.check("Turkish screens", turkish());
     report.check("memory with the menus up", within(MENU_BUDGET_MB, "menus"));
     report.check("engine on the light profile", engine());
 
@@ -221,7 +223,7 @@ fn every_screen() -> Result<Vec<App>, String> {
     };
     let mut apps = Vec::new();
     for n in 0..6 {
-        let mut app = App::new(device.clone(), None);
+        let mut app = App::new(device.clone(), None, Text::new("en"));
         app.registry = registry_with_secret()?;
         match n {
             0 => {}
@@ -295,6 +297,15 @@ fn no_address() -> Result<String, String> {
             "an addon's host reached the screen",
         )?;
     }
+    Ok(String::new())
+}
+
+fn turkish() -> Result<String, String> {
+    let mut app = every_screen()?.remove(0);
+    app.text = Text::new("tr");
+    let home = render(&app, 80, 24)?;
+    ensure(home.contains("Ara"), "the home screen reads in Turkish")?;
+    ensure(home.contains("Eklentiler"), "the addons line is Turkish")?;
     Ok(String::new())
 }
 

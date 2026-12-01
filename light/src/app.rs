@@ -19,6 +19,7 @@ use eon_stream_core::{
 use crate::device::{Device, Fit};
 use crate::play::{Control, Status, Watching};
 use crate::store::{now, Store};
+use crate::text::Text;
 use crate::work::{Done, Job};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -108,11 +109,12 @@ pub struct App {
     /// One line for the person: what just happened or went wrong.
     pub note: Option<String>,
     pub quit: bool,
+    pub text: Text,
     store: Option<Store>,
 }
 
 impl App {
-    pub fn new(device: Device, store: Option<Store>) -> Self {
+    pub fn new(device: Device, store: Option<Store>, text: Text) -> Self {
         let (registry, library, history) = store.as_ref().map_or_else(
             || {
                 (
@@ -132,6 +134,7 @@ impl App {
             busy: None,
             note: None,
             quit: false,
+            text,
             store,
         }
     }
@@ -176,16 +179,22 @@ impl App {
     /// What a home line reads.
     pub fn entry_label(&self, entry: &Entry) -> String {
         match entry {
-            Entry::Search => "Search".to_owned(),
+            Entry::Search => self.text.get("light.search"),
             Entry::Continue(i) => self
                 .history
                 .continue_watching(5)
                 .get(*i)
-                .map_or_else(String::new, |e| format!("Continue: {}", e.display_line())),
-            Entry::Library => format!("Library ({})", self.library.len()),
+                .map_or_else(String::new, |e| {
+                    self.text.f("light.continue", &[&e.display_line()])
+                }),
+            Entry::Library => self
+                .text
+                .f("light.library", &[&self.library.len().to_string()]),
             Entry::Catalog { label, .. } => label.clone(),
-            Entry::Addons => format!("Addons ({})", self.registry.len()),
-            Entry::Quit => "Quit".to_owned(),
+            Entry::Addons => self
+                .text
+                .f("light.addons", &[&self.registry.len().to_string()]),
+            Entry::Quit => self.text.get("light.quit"),
         }
     }
 
@@ -277,7 +286,7 @@ impl App {
                 let name = item.display_name().to_owned();
                 if item.content_type == "movie" {
                     self.ask(
-                        format!("Finding sources for {name}"),
+                        self.text.f("light.busy.sources", &[&name]),
                         Job::Streams {
                             watching: Watching {
                                 content_type: item.content_type,
@@ -291,7 +300,7 @@ impl App {
                     )
                 } else {
                     self.ask(
-                        format!("Opening {name}"),
+                        self.text.f("light.busy.opening", &[&name]),
                         Job::Meta {
                             content_type: item.content_type,
                             id: item.id,
@@ -318,7 +327,7 @@ impl App {
                     episode: video.episode,
                 };
                 self.ask(
-                    format!("Finding sources for {}", episode_label(video)),
+                    self.text.f("light.busy.sources", &[&episode_label(video)]),
                     Job::Streams { watching },
                 )
             }
@@ -363,7 +372,7 @@ impl App {
                     return Vec::new();
                 };
                 self.ask(
-                    format!("Finding sources for {}", watched.name),
+                    self.text.f("light.busy.sources", &[&watched.name]),
                     Job::Streams {
                         watching: Watching {
                             content_type: watched.content_type,
@@ -384,7 +393,7 @@ impl App {
                     .map(|e| preview(&e.content_type, &e.id, &e.name, e.release_info.clone()))
                     .collect();
                 self.stack.push(View::Titles {
-                    heading: "Library".to_owned(),
+                    heading: self.text.get("light.library.heading"),
                     items,
                     cursor: 0,
                 });
@@ -396,7 +405,7 @@ impl App {
                 catalog_id,
                 label,
             } => self.ask(
-                format!("Loading {label}"),
+                self.text.f("light.busy.loading", &[&label]),
                 Job::Catalog {
                     addon_id,
                     content_type,
@@ -441,10 +450,13 @@ impl App {
                     return Vec::new();
                 }
                 if self.registry.is_empty() {
-                    self.note = Some("Add an addon first: Addons, then a.".to_owned());
+                    self.note = Some(self.text.get("light.note.firstaddon"));
                     return Vec::new();
                 }
-                return self.ask(format!("Searching for {query}"), Job::Search { query });
+                return self.ask(
+                    self.text.f("light.busy.searching", &[&query]),
+                    Job::Search { query },
+                );
             }
             _ => {}
         }
@@ -470,7 +482,7 @@ impl App {
                 if address.is_empty() {
                     return Vec::new();
                 }
-                return self.ask("Adding the addon".to_owned(), Job::Install { address });
+                return self.ask(self.text.get("light.busy.adding"), Job::Install { address });
             }
             _ => {}
         }
@@ -501,10 +513,10 @@ impl App {
         };
         if self.library.contains(&item.content_type, &item.id) {
             self.library.remove(&item.content_type, &item.id);
-            self.note = Some(format!("Removed {} from the library.", item.display_name()));
+            self.note = Some(self.text.f("light.note.unsaved", &[item.display_name()]));
         } else {
             self.library.save_preview(&item, None, now());
-            self.note = Some(format!("Saved {} to the library.", item.display_name()));
+            self.note = Some(self.text.f("light.note.saved", &[item.display_name()]));
         }
         if let Some(store) = &self.store {
             let _ = store.save_library(&self.library);
@@ -524,7 +536,7 @@ impl App {
             return;
         };
         if let Ok(removed) = self.registry.remove(&id) {
-            self.note = Some(format!("Removed {}.", removed.manifest.name));
+            self.note = Some(self.text.f("light.note.removed", &[&removed.manifest.name]));
             if let Some(store) = &self.store {
                 let _ = store.save_registry(&self.registry);
             }
@@ -546,9 +558,10 @@ impl App {
             } => {
                 if items.is_empty() {
                     self.note = Some(if failed > 0 {
-                        format!("Nothing found; {failed} addon(s) did not answer.")
+                        self.text
+                            .f("light.note.nothingfailed", &[&failed.to_string()])
                     } else {
-                        "Nothing found.".to_owned()
+                        self.text.get("light.note.nothing")
                     });
                     return Vec::new();
                 }
@@ -574,9 +587,10 @@ impl App {
             } => {
                 if sources.is_empty() {
                     self.note = Some(if failed > 0 {
-                        format!("No sources; {failed} addon(s) did not answer.")
+                        self.text
+                            .f("light.note.nosourcesfailed", &[&failed.to_string()])
                     } else {
-                        "No sources for this.".to_owned()
+                        self.text.get("light.note.nosources")
                     });
                     return Vec::new();
                 }
@@ -593,7 +607,7 @@ impl App {
                     .registry
                     .addons()
                     .last()
-                    .map(|a| format!("Added {}.", a.manifest.name));
+                    .map(|a| self.text.f("light.note.added", &[&a.manifest.name]));
                 if let Some(store) = &self.store {
                     let _ = store.save_registry(&self.registry);
                 }
@@ -610,7 +624,8 @@ impl App {
                 }
                 match outcome {
                     Ok(ended) => {
-                        self.note = Some(format!("Stopped at {}.", clock(ended.position)));
+                        self.note =
+                            Some(self.text.f("light.note.stopped", &[&clock(ended.position)]));
                         self.remember(&watching, ended.position, ended.duration);
                     }
                     Err(message) => self.note = Some(message),
@@ -631,7 +646,7 @@ impl App {
         if videos.is_empty() {
             // Nothing to choose between: straight to its sources.
             return self.ask(
-                format!("Finding sources for {name}"),
+                self.text.f("light.busy.sources", &[&name]),
                 Job::Streams {
                     watching: Watching {
                         content_type,

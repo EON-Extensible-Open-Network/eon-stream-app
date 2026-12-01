@@ -16,6 +16,7 @@ use ratatui::Frame;
 use crate::app::{clock, episode_label, App, View};
 use crate::device::Fit;
 use crate::play::Status;
+use crate::text::Text;
 
 const ACCENT: Color = Color::Cyan;
 
@@ -28,13 +29,13 @@ pub fn draw(frame: &mut Frame, app: &App) {
     .areas(frame.area());
 
     let title = match app.view() {
-        View::Home { .. } => "EON Stream Light".to_owned(),
-        View::Search { .. } => "Search".to_owned(),
+        View::Home { .. } => app.text.get("light.title"),
+        View::Search { .. } => app.text.get("light.search"),
         View::Titles { heading, .. } => heading.clone(),
         View::Episodes { name, .. } => name.clone(),
-        View::Sources { watching, .. } => format!("Sources: {}", watching.name),
-        View::Playing { watching, .. } => format!("Playing: {}", watching.name),
-        View::Addons { .. } => "Addons".to_owned(),
+        View::Sources { watching, .. } => app.text.f("light.sources.heading", &[&watching.name]),
+        View::Playing { watching, .. } => app.text.f("light.playing.heading", &[&watching.name]),
+        View::Addons { .. } => app.text.get("light.addons.heading"),
     };
     frame.render_widget(
         Paragraph::new(Line::from(vec![
@@ -54,12 +55,18 @@ pub fn draw(frame: &mut Frame, app: &App) {
                 .iter()
                 .map(|e| app.entry_label(e))
                 .collect::<Vec<_>>();
-            list(frame, body, lines, *cursor, "Add an addon to begin.");
+            list(
+                frame,
+                body,
+                lines,
+                *cursor,
+                &app.text.get("light.empty.home"),
+            );
         }
         View::Search { query } => {
             frame.render_widget(
                 Paragraph::new(vec![
-                    Line::from("Type a title and press Enter."),
+                    Line::from(app.text.get("light.search.prompt")),
                     Line::from(""),
                     Line::from(vec![
                         Span::styled("> ", Style::new().fg(ACCENT)),
@@ -86,11 +93,17 @@ pub fn draw(frame: &mut Frame, app: &App) {
                     }
                 })
                 .collect();
-            list(frame, body, lines, *cursor, "Nothing here.");
+            list(frame, body, lines, *cursor, &app.text.get("light.nothing"));
         }
         View::Episodes { videos, cursor, .. } => {
             let lines = videos.iter().map(episode_label).collect();
-            list(frame, body, lines, *cursor, "No episodes.");
+            list(
+                frame,
+                body,
+                lines,
+                *cursor,
+                &app.text.get("light.noepisodes"),
+            );
         }
         View::Sources { rows, cursor, .. } => {
             let lines = rows
@@ -99,15 +112,21 @@ pub fn draw(frame: &mut Frame, app: &App) {
                     let label = row.ranked.display_label();
                     match &row.fit {
                         Fit::Good => label,
-                        Fit::Heavy(why) => format!("[heavy here: {why}] {label}"),
+                        Fit::Heavy(why) => app.text.f("light.heavy", &[why, &label]),
                     }
                 })
                 .collect();
-            list(frame, body, lines, *cursor, "No sources.");
+            list(
+                frame,
+                body,
+                lines,
+                *cursor,
+                &app.text.get("light.nosources"),
+            );
         }
         View::Playing { status, .. } => {
             frame.render_widget(
-                Paragraph::new(playing_lines(status.as_ref())).wrap(Wrap { trim: true }),
+                Paragraph::new(playing_lines(status.as_ref(), &app.text)).wrap(Wrap { trim: true }),
                 body,
             );
         }
@@ -115,7 +134,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
             if let Some(address) = adding {
                 frame.render_widget(
                     Paragraph::new(vec![
-                        Line::from("The addon's address (its manifest.json), then Enter:"),
+                        Line::from(app.text.get("light.addon.prompt")),
                         Line::from(""),
                         Line::from(vec![
                             Span::styled("> ", Style::new().fg(ACCENT)),
@@ -137,7 +156,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
                     body,
                     lines,
                     *cursor,
-                    "No addons yet. Press a to add one.",
+                    &app.text.get("light.addon.none"),
                 );
             }
         }
@@ -149,7 +168,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
         (note.clone(), Style::new().fg(Color::Green))
     } else {
         (
-            help(app.view()).to_owned(),
+            help(app.view(), &app.text),
             Style::new().fg(Color::DarkGray),
         )
     };
@@ -175,9 +194,9 @@ fn list(frame: &mut Frame, area: Rect, lines: Vec<String>, cursor: usize, empty:
     frame.render_stateful_widget(widget, area, &mut state);
 }
 
-fn playing_lines(status: Option<&Status>) -> Vec<Line<'static>> {
+fn playing_lines(status: Option<&Status>, text: &Text) -> Vec<Line<'static>> {
     let mut lines = match status {
-        None | Some(Status::Finding) => vec![Line::from("Finding the film...")],
+        None | Some(Status::Finding) => vec![Line::from(text.get("light.finding"))],
         Some(Status::Buffering { have, want, peers }) => {
             let share = if *want == 0 {
                 0
@@ -185,11 +204,14 @@ fn playing_lines(status: Option<&Status>) -> Vec<Line<'static>> {
                 (have.saturating_mul(100) / want).min(100)
             };
             vec![
-                Line::from(format!("Buffering {share}%")),
-                Line::from(format!(
-                    "{} of {} MB, {peers} peers",
-                    have / (1 << 20),
-                    want / (1 << 20)
+                Line::from(text.f("light.buffering", &[&share.to_string()])),
+                Line::from(text.f(
+                    "light.buffering.detail",
+                    &[
+                        &(have / (1 << 20)).to_string(),
+                        &(want / (1 << 20)).to_string(),
+                        &peers.to_string(),
+                    ],
                 )),
             ]
         }
@@ -205,33 +227,33 @@ fn playing_lines(status: Option<&Status>) -> Vec<Line<'static>> {
                 None => clock(*position),
             };
             let mut l = vec![Line::from(if *paused {
-                format!("Paused  {at}")
+                text.f("light.paused", &[&at])
             } else {
-                format!("Playing  {at}")
+                text.f("light.playing", &[&at])
             })];
             if let Some(bps) = down_bps {
-                l.push(Line::from(format!("{} KB/s", bps / 1024)));
+                l.push(Line::from(
+                    text.f("light.speed", &[&(bps / 1024).to_string()]),
+                ));
             }
             l
         }
     };
     lines.push(Line::from(""));
-    lines.push(Line::from(
-        "Space pause · Left/Right 10 s · Up/Down 1 min · +/- volume · Esc stop",
-    ));
+    lines.push(Line::from(text.get("light.keys.playing")));
     lines
 }
 
-fn help(view: &View) -> &'static str {
-    match view {
-        View::Home { .. } => "Up/Down move · Enter open · / search · q quit",
-        View::Search { .. } => "Enter search · Esc back",
-        View::Titles { .. } => "Enter open · s save to library · Esc back",
-        View::Episodes { .. } | View::Sources { .. } => "Enter play · Esc back",
-        View::Playing { .. } => "Esc stop",
+fn help(view: &View, text: &Text) -> String {
+    text.get(match view {
+        View::Home { .. } => "light.help.home",
+        View::Search { .. } => "light.help.search",
+        View::Titles { .. } => "light.help.titles",
+        View::Episodes { .. } | View::Sources { .. } => "light.help.play",
+        View::Playing { .. } => "light.help.playing",
         View::Addons {
             adding: Some(_), ..
-        } => "Enter add · Esc cancel",
-        View::Addons { .. } => "a add · d remove · Esc back",
-    }
+        } => "light.help.adding",
+        View::Addons { .. } => "light.help.addons",
+    })
 }

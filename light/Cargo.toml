@@ -20,7 +20,7 @@ embed-resource = "3.0.12"
 [dependencies]
 # The same core and engine as the window and the command line, pinned to exact
 # commits for the same reason (see cli/Cargo.toml).
-eon-stream-core = { git = "https://github.com/EON-Extensible-Open-Network/eon-stream-core", rev = "b78cb206230c00f8b9c519b8b65aad9f2671bdc0" }
+eon-stream-core = { git = "https://github.com/EON-Extensible-Open-Network/eon-stream-core", rev = "ebe17824a0c5f021fbca2f27dc9594125943b05f" }
 eon-stream-engine = { git = "https://github.com/EON-Extensible-Open-Network/eon-stream-engine", rev = "4c1099948a2be390478d9a43dbc835b69f0bd194" }
 ureq = "2"
 # The terminal interface (plan madde 2, v0.18): ratatui draws, crossterm (which

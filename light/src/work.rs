@@ -18,6 +18,7 @@ use eon_stream_core::{
 use crate::device::Device;
 use crate::http::Http;
 use crate::play::{self, Control, Ended, Status, Watching};
+use crate::text::Text;
 
 pub enum Job {
     Catalog {
@@ -80,7 +81,7 @@ pub struct Worker {
 }
 
 impl Worker {
-    pub fn start(device: Device, pieces: PathBuf) -> Self {
+    pub fn start(device: Device, pieces: PathBuf, text: Text) -> Self {
         let (jobs, job_rx) = channel::<(Job, AddonRegistry)>();
         let (controls, control_rx) = channel::<Control>();
         let (done_tx, done) = channel::<Done>();
@@ -89,7 +90,7 @@ impl Worker {
         let _ = std::thread::Builder::new()
             .name("eon-light-work".to_owned())
             .stack_size(1024 * 1024)
-            .spawn(move || run(&job_rx, &control_rx, &done_tx, &device, &pieces));
+            .spawn(move || run(&job_rx, &control_rx, &done_tx, &device, &pieces, &text));
         Self {
             jobs,
             controls,
@@ -112,6 +113,7 @@ fn run(
     done: &Sender<Done>,
     device: &Device,
     pieces: &std::path::Path,
+    text: &Text,
 ) {
     let client = AddonClient::new(Http::new());
     while let Ok((job, mut registry)) = jobs.recv() {
@@ -130,13 +132,13 @@ fn run(
                     },
                     Err(e) => Done::Failed(e.to_string()),
                 },
-                None => Done::Failed("That addon is no longer installed.".to_owned()),
+                None => Done::Failed(text.get("light.error.gone")),
             },
             Job::Search { query } => {
                 let merged = client.search_all(&registry, &query);
                 let failed = merged.failures.len();
                 Done::Titles {
-                    heading: format!("Search: {query}"),
+                    heading: text.f("light.search.heading", &[&query]),
                     items: merged.flattened(),
                     failed,
                 }
@@ -181,7 +183,7 @@ fn run(
                 let report = |status: Status| {
                     let _ = done.send(Done::Status(status));
                 };
-                let outcome = play::play(&pick, resume, device, pieces, controls, &report);
+                let outcome = play::play(&pick, resume, device, pieces, controls, &report, text);
                 Done::Ended { watching, outcome }
             }
         };

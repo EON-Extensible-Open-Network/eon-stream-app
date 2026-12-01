@@ -18,6 +18,7 @@ mod http;
 mod play;
 mod selftest;
 mod store;
+mod text;
 mod ui;
 mod work;
 
@@ -83,8 +84,9 @@ fn run() -> std::io::Result<()> {
     let device = Device::detect();
     let store = Store::new(store::folder());
     let pieces = store.dir().join(PIECES);
-    let worker = Worker::start(device.clone(), pieces);
-    let mut app = App::new(device, Some(store));
+    let text = text::Text::new(&text::locale(store.dir()));
+    let worker = Worker::start(device.clone(), pieces, text.clone());
+    let mut app = App::new(device, Some(store), text);
 
     // Puts the terminal back as it was on the way out, panic included.
     let mut terminal = ratatui::init();
