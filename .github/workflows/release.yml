@@ -87,6 +87,14 @@ jobs:
           cat selftest.txt
           grep -q '^ok$' selftest.txt
 
+      - name: Light must answer for itself too
+        shell: bash
+        run: |
+          # On native Linux this holds Light to its memory budget.
+          target/release/eon-stream-light${{ matrix.ext }} --selftest light-selftest.txt
+          cat light-selftest.txt
+          grep -q '^ok$' light-selftest.txt
+
       - name: Stage the artefacts
         shell: bash
         run: |
@@ -99,6 +107,8 @@ jobs:
           # cannot yet -- modules, subtitles by hand, the update check.
           cp "target/release/eon-stream${{ matrix.ext }}" "dist/eon-stream-${tag}-${{ matrix.name }}${{ matrix.ext }}"
           cp "target/release/eon-stream-cli${{ matrix.ext }}" "dist/eon-stream-cli-${tag}-${{ matrix.name }}${{ matrix.ext }}"
+          # The third: EON Stream Light, for weak machines (plan madde 2, v0.18).
+          cp "target/release/eon-stream-light${{ matrix.ext }}" "dist/eon-stream-light-${tag}-${{ matrix.name }}${{ matrix.ext }}"
           ls -la dist
 
       # Windows signing (eon-docs docs/windows-warnings.md): SignPath Foundation's free
@@ -141,9 +151,66 @@ jobs:
           name: ${{ matrix.name }}
           path: dist/*
 
+  # EON Stream Light on the boards it is for (plan madde 2, v0.18): static
+  # musl builds for 32-bit ARMv6 (every Raspberry Pi, the Pi Zero included),
+  # ARMv7 and 64-bit ARM, each self-tested under QEMU on the processor named
+  # in the matrix. `arm1176` is the Pi Zero's: one ARMv7 instruction anywhere
+  # in the program, C dependencies included, kills it there. QEMU proves the
+  # instruction set, not the speed (eon-docs stream/light.md).
+  light-arm:
+    name: light · ${{ matrix.name }} (QEMU ${{ matrix.cpu }})
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-armv6, target: arm-unknown-linux-musleabihf, cpu: arm1176 }
+          - { name: linux-armv7, target: armv7-unknown-linux-musleabihf, cpu: cortex-a7 }
+          - { name: linux-aarch64-static, target: aarch64-unknown-linux-musl, cpu: cortex-a53 }
+    steps:
+      - uses: actions/checkout@v4
+      - name: The pinned toolchain, with the target
+        run: rustup show && rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: light-${{ matrix.name }}
+      # cross builds in a container that has the right C cross-compiler and
+      # runs the result under QEMU. Pinned by commit: its last release is from
+      # 2023 and its images have moved on since.
+      - name: cross
+        run: cargo install cross --git https://github.com/cross-rs/cross --rev a9301e91f72bba3850460512685f6b16062015ff --locked
+      - name: Build
+        run: cross build --release --locked --target ${{ matrix.target }} -p eon-stream-light
+      - name: Self-test on the emulated processor
+        env:
+          QEMU_CPU: ${{ matrix.cpu }}
+          EON_LIGHT_EMULATED: "1"
+        run: |
+          cross run --release --locked --target ${{ matrix.target }} -p eon-stream-light -- --selftest light-selftest.txt
+          cat light-selftest.txt
+          grep -q '^ok$' light-selftest.txt
+      - name: Static, and within the size budget
+        run: |
+          bin=target/${{ matrix.target }}/release/eon-stream-light
+          file "$bin"
+          file "$bin" | grep -q 'statically linked'
+          size=$(stat -c %s "$bin")
+          echo "size: $size bytes"
+          test "$size" -le $((8 * 1024 * 1024))
+      - name: Stage
+        run: |
+          tag="${GITHUB_REF_NAME:-${{ inputs.tag }}}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then tag="${{ inputs.tag }}"; fi
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/eon-stream-light" "dist/eon-stream-light-${tag}-${{ matrix.name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: light-${{ matrix.name }}
+          path: dist/*
+
   publish:
     name: checksums · publish
-    needs: build
+    needs: [build, light-arm]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

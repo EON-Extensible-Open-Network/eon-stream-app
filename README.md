@@ -33,12 +33,35 @@ verifiable by someone who does not trust us.
 top of work already proven at a prompt. The first half of that still held: everything the
 window does was working at a prompt first, and the headless build ships beside it.
 
-Two binaries come out of this repository, both from the same libraries:
+Three binaries come out of this repository, all from the same libraries:
 
 | | |
 |---|---|
 | **`eon-stream.exe`** | the product. A Tauri window: catalogues as posters, search, a library, sources ranked by quality, playback with progress, addons and settings. |
 | **`eon-stream-cli.exe`** | the headless build all of it was proven in, and still the only place some things live — modules, subtitles by hand, the update check, deep links. |
+| **`eon-stream-light`** | **EON Stream Light**, for weak machines down to a Raspberry Pi Zero: a terminal interface, no web view. See below. |
+
+### EON Stream Light
+
+For a Raspberry Pi 1 or Zero (ARMv6, one core, 512 MB) and anything stronger (plan madde 2,
+v0.18; design in [eon-docs `stream/light.md`](https://github.com/EON-Extensible-Open-Network/eon-docs/blob/main/stream/light.md)).
+
+- **Menus in the terminal** — on a Pi with no desktop, over SSH, or in any terminal window.
+  Arrows, Enter, Esc, `/` to search.
+- **mpv plays with hardware decoding**, and on a console with no desktop it draws straight
+  to the screen; the keys keep working (Space, arrows, `+`/`-`, Esc).
+- **Sources the device can decode come first.** On a Pi up to the Pi 3, HEVC/x265 and 4K
+  are marked *heavy here* and sink to the bottom of the list, never hidden.
+- **Light on the machine:** two torrent threads, 30 peers, a 4 MiB pre-buffer, and what has
+  been played is given back to the disk as the film goes, so a film never sits whole on an
+  SD card. Budget: ≤ 32 MB with the menus up, ≤ 64 MB streaming (mpv excluded), checked by
+  `--selftest` on every Linux build.
+- **Shares** addons, library and history with `eon-stream-cli` when both sit in one folder.
+
+On Raspberry Pi OS: `sudo apt install mpv`, download `eon-stream-light-<tag>-linux-armv6`
+(every Pi) or `-linux-aarch64-static` (64-bit OS), `chmod +x` it, run it. The ARM builds are
+static: no libraries to install. They are checked under QEMU on each processor, the Pi
+Zero's included; on real hardware they are not measured yet.
 
 What the current build does:
 

@@ -8,7 +8,7 @@
 # user-agent, so a mismatch would make one of them misreport itself. Tag `v0.X`
 # maps to `0.X.0-alpha`.
 [workspace]
-members = ["cli", "src-tauri"]
+members = ["cli", "light", "src-tauri"]
 resolver = "2"
 
 [workspace.package]
